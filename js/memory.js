@@ -9,19 +9,34 @@ const symbols = [
 
 // Game variables
 let cards = [];
+let flippedCards = [];
+let matchedPairs = 0;
+let incorrectAttempts = 0;
+
+let secondsLeft = 0;
+let overtimeSeconds = 0;
+
+let gameActive = false;
+let locked = false;
+
 let previewTimer = null;
+let gameTimer = null;
+let mismatchTimeout = null;
 
 // HTML elements
 const board = document.getElementById("memoryBoard");
 const startButton = document.getElementById("startMemory");
 const difficulty = document.getElementById("difficulty");
 const statusMessage = document.getElementById("memoryStatus");
+const timerDisplay = document.getElementById("memoryTimer");
+const scoreDisplay = document.getElementById("memoryScore");
+const attemptsDisplay = document.getElementById("memoryAttempts");
 
 // Difficulty settings
 const settings = {
-    8: { preview: 3 },
-    10: { preview: 5 },
-    12: { preview: 8 }
+    8: { preview: 3, time: 120 },
+    10: { preview: 5, time: 150 },
+    12: { preview: 8, time: 180 }
 };
 
 // Shuffle cards
@@ -36,14 +51,23 @@ function shuffle(array) {
 
 // Start game
 function startGame() {
-    // Cancel the previous preview, if one exists
-    clearTimeout(previewTimer);
+    clearInterval(previewTimer);
+    clearInterval(gameTimer);
+    clearTimeout(mismatchTimeout);
+
+    gameActive = false;
+    locked = false;
+    flippedCards = [];
+    matchedPairs = 0;
+    incorrectAttempts = 0;
+    overtimeSeconds = 0;
 
     const pairCount = Number(difficulty.value);
-    const previewTime = settings[pairCount].preview;
+    const setting = settings[pairCount];
+
+    secondsLeft = setting.time;
 
     const selectedSymbols = symbols.slice(0, pairCount);
-
     cards = shuffle([...selectedSymbols, ...selectedSymbols]);
 
     board.innerHTML = "";
@@ -61,29 +85,31 @@ function startGame() {
         board.appendChild(card);
     });
 
+    attemptsDisplay.textContent = "Incorrect attempts: 0";
+    scoreDisplay.textContent = "Score: --";
+    timerDisplay.textContent = "Time: " + secondsLeft;
+
+    // Memorization phase
+    let seconds = setting.preview;
+
     statusMessage.textContent =
-        "Memorize the cards! " + previewTime + " seconds.";
+        "Memorize the cards! " + seconds + " seconds.";
 
-    // Countdown for the preview
-    let seconds = previewTime;
-
-    const previewInterval = setInterval(() => {
+    previewTimer = setInterval(() => {
         seconds--;
 
         if (seconds <= 0) {
-            clearInterval(previewInterval);
+            clearInterval(previewTimer);
             hideCards();
+            startCountdown();
         } else {
             statusMessage.textContent =
                 "Memorize the cards! " + seconds + " seconds.";
         }
     }, 1000);
-
-    // Keep reference to the preview interval for restart
-    previewTimer = previewInterval;
 }
 
-// Hide the cards
+// Hide cards
 function hideCards() {
     const cardElements = board.querySelectorAll(".memory-card");
 
@@ -93,7 +119,102 @@ function hideCards() {
         card.disabled = false;
     });
 
+    gameActive = true;
     statusMessage.textContent = "Find the matching pairs!";
+}
+
+// Start game countdown
+function startCountdown() {
+    gameTimer = setInterval(() => {
+        if (secondsLeft > 0) {
+            secondsLeft--;
+
+            timerDisplay.textContent = "Time: " + secondsLeft;
+        } else {
+            // Overtime
+            overtimeSeconds++;
+
+            timerDisplay.textContent =
+                "Overtime: " + overtimeSeconds + " seconds";
+
+            statusMessage.textContent =
+                "Overtime! Keep matching to finish.";
+        }
+    }, 1000);
+}
+
+// Handle card clicks
+board.addEventListener("click", function (event) {
+    const card = event.target.closest(".memory-card");
+
+    if (!card || !gameActive || locked ||
+        card.classList.contains("matched") ||
+        flippedCards.includes(card)) {
+        return;
+    }
+
+    card.classList.add("flipped");
+    card.textContent = card.dataset.symbol;
+
+    flippedCards.push(card);
+
+    if (flippedCards.length === 2) {
+        checkMatch();
+    }
+});
+
+// Check matching cards
+function checkMatch() {
+    const first = flippedCards[0];
+    const second = flippedCards[1];
+
+    if (first.dataset.symbol === second.dataset.symbol) {
+        first.classList.add("matched");
+        second.classList.add("matched");
+
+        first.disabled = true;
+        second.disabled = true;
+
+        flippedCards = [];
+        matchedPairs++;
+
+        if (matchedPairs === cards.length / 2) {
+            endGame();
+        }
+
+    } else {
+        incorrectAttempts++;
+
+        attemptsDisplay.textContent =
+            "Incorrect attempts: " + incorrectAttempts;
+
+        locked = true;
+
+        mismatchTimeout = setTimeout(() => {
+            first.classList.remove("flipped");
+            second.classList.remove("flipped");
+
+            first.textContent = Number(first.dataset.index) + 1;
+            second.textContent = Number(second.dataset.index) + 1;
+
+            flippedCards = [];
+            locked = false;
+            mismatchTimeout = null;
+
+            statusMessage.textContent = "Find the matching pairs!";
+        }, 800);
+    }
+}
+
+// End game placeholder
+function endGame() {
+    gameActive = false;
+    locked = true;
+
+    clearInterval(gameTimer);
+
+    statusMessage.textContent =
+        "Congratulations! You matched every pair!";
 }
 
 // Start button
