@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Guessing Game</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/guessing.js" defer></script>
+</head>
+
+<body>
+    <header>
+        <h1>Number Guessing Game</h1>
+        <nav>
+            <a href="index.html">Number Guessing</a>
+            <a href="memory.html">Memory Game</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="game-panel">
+            <h2>Guess the Number!</h2>
+            <p>I'm thinking of a number between 1 and 100.</p>
+            <p>Try to guess it in 10 attempts.</p>
+
+            <label for="guessInput">Enter your guess:</label>
+            <input type="number" id="guessInput" min="1" max="100">
+
+            <button id="guessButton">Guess</button>
+            <button id="restartButton">Restart</button>
+
+            <p id="feedback" aria-live="polite">Good luck!</p>
+            <p id="remaining">Guesses remaining: 10</p>
+            <p id="guessHistory">Previous guesses: None</p>
+
+            <p id="clock"></p>
+        </section>
+
+        <section class="game-panel">
+            <h2>Top Five Scores</h2>
+            <ol id="guessLeaderboard"></ol>
+        </section>
+    </main>
+
+    <footer>
+        <p>Homework Games Project</p>
+    </footer>
+</body>
+
+</html>

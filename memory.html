@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Matching Game</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/memory.js" defer></script>
+</head>
+
+<body>
+    <header>
+        <h1>Memory Matching Game</h1>
+        <nav>
+            <a href="index.html">Number Guessing</a>
+            <a href="memory.html">Memory Game</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="game-panel">
+            <h2>Match the Pictures!</h2>
+
+            <label for="difficulty">Difficulty:</label>
+            <select id="difficulty">
+                <option value="8">Easy - 8 pairs</option>
+                <option value="10">Medium - 10 pairs</option>
+                <option value="12">Hard - 12 pairs</option>
+            </select>
+
+            <button id="startMemory">Start Game</button>
+
+            <p id="memoryStatus" aria-live="polite">
+                Select a difficulty and start.
+            </p>
+
+            <p id="memoryTimer">Time: --</p>
+            <p id="memoryScore">Score: --</p>
+            <p id="memoryAttempts">Incorrect attempts: 0</p>
+        </section>
+
+        <section class="game-panel">
+            <div id="memoryBoard" class="memory-board"></div>
+        </section>
+
+        <section class="game-panel">
+            <h2>Top Five Scores</h2>
+            <ol id="memoryLeaderboard"></ol>
+        </section>
+    </main>
+
+    <footer>
+        <p>Homework Games Project</p>
+    </footer>
+</body>
+
+</html>
