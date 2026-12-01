@@ -31,6 +31,7 @@ const statusMessage = document.getElementById("memoryStatus");
 const timerDisplay = document.getElementById("memoryTimer");
 const scoreDisplay = document.getElementById("memoryScore");
 const attemptsDisplay = document.getElementById("memoryAttempts");
+const leaderboard = document.getElementById("memoryLeaderboard");
 
 // Difficulty settings
 const settings = {
@@ -51,10 +52,12 @@ function shuffle(array) {
 
 // Start game
 function startGame() {
+    // Cancel timers from the previous game
     clearInterval(previewTimer);
     clearInterval(gameTimer);
     clearTimeout(mismatchTimeout);
 
+    // Reset game state
     gameActive = false;
     locked = false;
     flippedCards = [];
@@ -85,6 +88,7 @@ function startGame() {
         board.appendChild(card);
     });
 
+    // Reset displays
     attemptsDisplay.textContent = "Incorrect attempts: 0";
     scoreDisplay.textContent = "Score: --";
     timerDisplay.textContent = "Time: " + secondsLeft;
@@ -123,7 +127,7 @@ function hideCards() {
     statusMessage.textContent = "Find the matching pairs!";
 }
 
-// Start game countdown
+// Start countdown
 function startCountdown() {
     gameTimer = setInterval(() => {
         if (secondsLeft > 0) {
@@ -131,7 +135,7 @@ function startCountdown() {
 
             timerDisplay.textContent = "Time: " + secondsLeft;
         } else {
-            // Overtime
+            // Overtime begins
             overtimeSeconds++;
 
             timerDisplay.textContent =
@@ -147,17 +151,20 @@ function startCountdown() {
 board.addEventListener("click", function (event) {
     const card = event.target.closest(".memory-card");
 
+    // Prevent invalid selections
     if (!card || !gameActive || locked ||
         card.classList.contains("matched") ||
         flippedCards.includes(card)) {
         return;
     }
 
+    // Reveal card
     card.classList.add("flipped");
     card.textContent = card.dataset.symbol;
 
     flippedCards.push(card);
 
+    // Check after two cards are selected
     if (flippedCards.length === 2) {
         checkMatch();
     }
@@ -168,6 +175,7 @@ function checkMatch() {
     const first = flippedCards[0];
     const second = flippedCards[1];
 
+    // Matching cards
     if (first.dataset.symbol === second.dataset.symbol) {
         first.classList.add("matched");
         second.classList.add("matched");
@@ -178,11 +186,13 @@ function checkMatch() {
         flippedCards = [];
         matchedPairs++;
 
+        // Check if all pairs have been matched
         if (matchedPairs === cards.length / 2) {
             endGame();
         }
 
     } else {
+        // Incorrect match
         incorrectAttempts++;
 
         attemptsDisplay.textContent =
@@ -206,16 +216,71 @@ function checkMatch() {
     }
 }
 
-// End game placeholder
+// Calculate final score
 function endGame() {
     gameActive = false;
     locked = true;
 
+    // Stop game timers
     clearInterval(gameTimer);
+    clearInterval(previewTimer);
+    clearTimeout(mismatchTimeout);
+
+    // Calculate score
+    const score = Math.max(
+        0,
+        1000 - (incorrectAttempts * 10) - overtimeSeconds
+    );
+
+    scoreDisplay.textContent = "Final score: " + score;
 
     statusMessage.textContent =
         "Congratulations! You matched every pair!";
+
+    saveMemoryScore(score);
+
+    showMemoryLeaderboard();
 }
 
-// Start button
+// Save top five scores
+function saveMemoryScore(score) {
+    const scores = JSON.parse(
+        localStorage.getItem("memoryScores") || "[]"
+    );
+
+    scores.push(score);
+
+    // Highest scores first
+    scores.sort((a, b) => b - a);
+
+    // Only save five scores
+    const topFive = scores.slice(0, 5);
+
+    localStorage.setItem(
+        "memoryScores",
+        JSON.stringify(topFive)
+    );
+}
+
+// Display leaderboard
+function showMemoryLeaderboard() {
+    const scores = JSON.parse(
+        localStorage.getItem("memoryScores") || "[]"
+    );
+
+    leaderboard.innerHTML = "";
+
+    scores.forEach((score, index) => {
+        const item = document.createElement("li");
+
+        item.textContent =
+            "Rank " + (index + 1) + ": " + score + " points";
+
+        leaderboard.appendChild(item);
+    });
+}
+
+// Start button event
 startButton.addEventListener("click", startGame);
+
+showMemoryLeaderboard();
